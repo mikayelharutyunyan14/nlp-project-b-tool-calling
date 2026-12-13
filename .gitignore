@@ -1,3 +1,12 @@
+# Project-specific
+*.log
+logs/
+results/
+models/
+*.safetensors
+*.bin
+.ipynb_checkpoints/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
