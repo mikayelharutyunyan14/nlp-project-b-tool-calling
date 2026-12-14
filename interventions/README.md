@@ -45,6 +45,28 @@ On Colab, with the vLLM server running (`notebooks/01_vllm_server.ipynb`):
 !python interventions/demo_colab.py [--few-shot] [--retry] [--verbose]
 ```
 
+## Code vs JSON on xLAM (comparable to `notebooks/interventions_xlam.ipynb`)
+
+`xlam_harness.py` has the notebook's task loading, `score()`, `validate()`, coercion and output writing
+(copied exactly). `run_code_xlam.py` adds three settings: `code`, `json_smol`, `code_coerce_lists`.
+On Colab: start vLLM and mount Drive as in the notebook (steps 1-3), clone this repo, then:
+
+```bash
+!python interventions/run_code_xlam.py --settings code --limit 2 --runs 1   # quick test
+!python interventions/run_code_xlam.py                  # all 3 settings, 3 runs, resumable
+!python interventions/check_consistency.py              # identical calls across rollouts, per setting
+```
+
+Results go to `project-b/results/<model-folder>/xlam_<setting>/` (same files and keys as the notebook).
+**Main score = first agent step only** (`reward`, `num_correct`, `predicted_calls`), fair against the
+notebook's single-attempt baseline. The agent may take up to 3 steps (every tool answers "Not Found");
+scoring all its calls is saved as extra keys `reward_all_steps`, `num_correct_all_steps`,
+`predicted_calls_all_steps`, and `summarize()` prints it as an extra "all-steps success rate" line.
+Other difference: the task's system message is added to smolagents' own system prompt.
+Errors: the script first checks that `<api-base>/models` serves `--model` (else it stops, writing
+nothing). A model/server error during a run stops it without writing that rollout (rerun to resume);
+agent-side failures (e.g. max steps) are written with `run_error`, counted by `summarize()`.
+
 ## Known limitations
 
 - **JSON baseline already validates.** smolagents' `ToolCallingAgent` rejects unknown tools, missing/extra

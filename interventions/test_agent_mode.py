@@ -172,6 +172,19 @@ class TestRuns(unittest.TestCase):
             {"step": 1, "name": "get_weather", "arguments": {"city": "Oslo", "unit": "celsius"}},
         ])
 
+    def test_json_mode_logs_call_rejected_by_smolagents(self):
+        # smolagents' own check rejects city=7 before running it: the request is still logged
+        ex = FakeExecutor()
+        model = ScriptedModel([tool_call_message(("get_weather", {"city": 7, "unit": "celsius"})),
+                               tool_call_message(GOOD_UNIT), tool_call_message(FINAL)])
+        agent = make_agent("json", model, OPENAI_TOOLS, ex, verbosity_level=QUIET)
+        agent.run("Weather in Paris?")
+        self.assertIsNotNone(agent.memory.steps[1].error)
+        self.assertEqual(get_tool_calls(agent), [
+            {"step": 1, "name": "get_weather", "arguments": {"city": 7, "unit": "celsius"}},
+            {"step": 2, "name": "get_weather", "arguments": {"city": "Paris", "unit": "celsius"}},
+        ])
+
     def test_json_mode_flat_tool_env_name(self):
         ex = FakeExecutor()
         model = ScriptedModel([

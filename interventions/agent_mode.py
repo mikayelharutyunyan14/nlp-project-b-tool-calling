@@ -317,6 +317,18 @@ def _action_steps(agent: MultiStepAgent) -> Iterator[ActionStep]:
     return (s for s in agent.memory.steps if isinstance(s, ActionStep))
 
 
+def _requested_calls(step: ActionStep) -> List[Tuple[str, Any]]:
+    """(name, arguments) the model requested in a JSON-mode step.
+
+    smolagents fills step.tool_calls only after the calls ran; if its own
+    argument check rejected a call, the step only has the model's message.
+    """
+    if step.tool_calls:
+        return [(tc.name, tc.arguments) for tc in step.tool_calls]
+    message = step.model_output_message
+    return [(tc.function.name, tc.function.arguments) for tc in (message.tool_calls if message else None) or []]
+
+
 def get_tool_calls(agent: MultiStepAgent) -> List[dict]:
     """Tool calls made in the agent's last run, from its memory steps.
 
@@ -335,8 +347,8 @@ def get_tool_calls(agent: MultiStepAgent) -> List[dict]:
             step_calls = recorder.by_step.get(step.step_number, []) if recorder else []
         else:
             step_calls = [
-                {"name": env_names.get(tc.name, tc.name), "arguments": _parse_arguments(tc.arguments)}
-                for tc in step.tool_calls or [] if tc.name != "final_answer"
+                {"name": env_names.get(name, name), "arguments": _parse_arguments(arguments)}
+                for name, arguments in _requested_calls(step) if name != "final_answer"
             ]
         calls += [{"step": step.step_number, **c} for c in step_calls]
     return calls
