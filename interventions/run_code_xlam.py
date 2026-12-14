@@ -10,12 +10,17 @@ smolagents' own prompt), user text, temperature 0.7, max_tokens 1024, score().
 Agents get max_steps=3; tools are fake (every call returns "Not Found", like the
 xLAM server).
 
-Scoring (fair against the notebook's single-attempt baseline):
-- main score ("reward", "num_correct", "predicted_calls"): only the calls of the
-  FIRST agent step, i.e. the model's first answer;
-- extra keys: "reward_all_steps", "num_correct_all_steps", "predicted_calls_all_steps":
-  all calls the agent made in up to 3 steps (real tool names).
-summarize() prints the main score and one extra line with the all-steps success rate.
+Scoring (smolagents' ToolCallingAgent makes about one tool call per step, so a task
+with 2 calls needs 2 steps; the agent may also repeat calls until max steps):
+- main score ("reward", "num_correct", "predicted_calls", "num_predicted"): the calls
+  of ALL agent steps, de-duplicated (same name + arguments counted once, first
+  occurrence order), scored with the notebook's score();
+- extra keys "reward_first_step", "num_correct_first_step", "predicted_calls_first_step":
+  only the first agent step (the model's first answer);
+- extra key "reward_strict": 1.0 only if the de-duplicated calls equal the expected calls
+  as a multiset (no missing, no extra wrong calls). strict_score.py computes it post-hoc
+  for any setting, including the notebook's.
+summarize() prints the main score, then first-step, strict and run_error lines.
 
 Error handling:
 - pre-flight: before any setting runs, GET <api-base>/models must work and list --model,
@@ -50,8 +55,8 @@ from smolagents.utils import AgentMaxStepsError  # type: ignore[import-untyped] 
 
 from agent_mode import get_tool_calls, make_agent, make_model  # noqa: E402
 from xlam_harness import (  # noqa: E402
-    base_system, chat_tools, coerce_value_lists, load_tasks, run_setting, score, summarize,
-    user_text, validate,
+    base_system, chat_tools, coerce_value_lists, dedupe_calls, load_tasks, run_setting, score,
+    strict_reward, summarize, user_text, validate,
 )
 
 SETTINGS = ("code", "json_smol", "code_coerce_lists")
@@ -135,21 +140,24 @@ def run_one(task: dict, setting: str, model: Model, system: str) -> Dict[str, An
         run_error = _short(steps[-1].error)
     first_step = steps[0].step_number if steps else None
     agent_calls = get_tool_calls(agent)
-    all_calls = [_as_notebook_call(c) for c in agent_calls]
-    first_calls = [_as_notebook_call(c) for c in agent_calls if c["step"] == first_step]
+    all_calls = dedupe_calls([_as_notebook_call(c) for c in agent_calls])
+    first_calls = dedupe_calls([_as_notebook_call(c) for c in agent_calls if c["step"] == first_step])
 
     exp = task["expected_answers"]
-    final_first, final_all = _coerce(first_calls, setting), _coerce(all_calls, setting)
-    correct, correct_all = score(final_first, exp), score(final_all, exp)
+    # coerce first, then de-duplicate again: coercion can make two calls identical
+    final_all = dedupe_calls(_coerce(all_calls, setting))
+    final_first = dedupe_calls(_coerce(first_calls, setting))
+    correct, correct_first = score(final_all, exp), score(final_first, exp)
     usage = [s.token_usage for s in steps if s.token_usage is not None]
-    return {"calls": final_first, "reward": 1.0 if correct == len(exp) else 0.0, "num_expected": len(exp),
+    return {"calls": final_all, "reward": 1.0 if correct == len(exp) else 0.0, "num_expected": len(exp),
             "num_correct": correct, "retries": 0, "model_calls": max(len(steps), 1), "errs": [],
             "in_tok": sum(u.input_tokens for u in usage), "out_tok": sum(u.output_tokens for u in usage),
-            "final_valid": len(validate(first_calls, tools)) == 0 and bool(first_calls),
+            "final_valid": len(validate(all_calls, tools)) == 0 and bool(all_calls),
             "extra_rollout_keys": {
-                "reward_all_steps": 1.0 if correct_all == len(exp) else 0.0,
-                "num_correct_all_steps": correct_all,
-                "predicted_calls_all_steps": final_all,
+                "reward_first_step": 1.0 if correct_first == len(exp) else 0.0,
+                "num_correct_first_step": correct_first,
+                "predicted_calls_first_step": final_first,
+                "reward_strict": strict_reward(final_all, exp),
                 "run_error": run_error,
             }}
 

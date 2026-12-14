@@ -13,7 +13,10 @@ resumable: (task, rollout) pairs already in rollouts.jsonl are skipped.
 run_one(task) must return the notebook's result dict: calls, reward,
 num_expected, num_correct, retries, model_calls, errs, in_tok, out_tok, final_valid.
 Optional "extra_rollout_keys" (dict) are added to the rollout after the notebook's keys;
-summarize() prints extra lines if rollouts have "reward_all_steps" / "run_error".
+summarize() prints extra lines for agent settings (rollouts with "reward_first_step").
+
+Not from the notebook: dedupe_calls and strict_reward (strict metric, also used by
+strict_score.py for the notebook's own settings).
 """
 
 import datetime
@@ -112,6 +115,26 @@ def score(pred, exp):
     return correct
 
 
+# ---------------------------------------------------------------- strict metric (new, not in the notebook)
+
+def dedupe_calls(calls: List[dict]) -> List[dict]:
+    """Drop repeated calls (same name + same arguments), keeping the first occurrence order."""
+    seen, out = set(), []
+    for c in calls:
+        key = (c["name"], json.dumps(c["arguments"], sort_keys=True, default=str))
+        if key not in seen:
+            seen.add(key)
+            out.append(c)
+    return out
+
+
+def strict_reward(pred: List[dict], exp: List[dict]) -> float:
+    """1.0 only if the de-duplicated predicted calls equal the expected calls as a multiset
+    (nothing missing, no extra wrong call); same name/argument equality as score()."""
+    pred = dedupe_calls(pred)
+    return 1.0 if len(pred) == len(exp) and score(pred, exp) == len(exp) else 0.0
+
+
 # ---------------------------------------------------------------- writing and summary (notebook, parameterized)
 
 def setting_dir(root: str, model_folder: str, setting: str) -> str:
@@ -165,8 +188,9 @@ def summarize(setting: str, root: str, model_folder: str, runs: int = 3) -> None
     succ = sum(r["reward"] == 1.0 for r in rows) / len(rows)
     passk = sum(all(v) for v in by.values()) / len(by)
     print(f"{setting:9s} success rate = {succ:.3f}   pass^{runs} = {passk:.3f}   ({len(rows)} runs, {len(by)} tasks)")
-    if all("reward_all_steps" in r for r in rows):  # agent settings: score over all steps too
-        succ_all = sum(r["reward_all_steps"] == 1.0 for r in rows) / len(rows)
-        print(f"{'':9s} all-steps success rate = {succ_all:.3f}")
-    if all("run_error" in r for r in rows):  # agent settings: failed runs that were still written
-        print(f"{'':9s} rollouts with run_error = {sum(r['run_error'] is not None for r in rows)}")
+    if all("reward_first_step" in r for r in rows):  # agent settings (run_code_xlam.py)
+        def rate(key: str) -> float:
+            return sum(r[key] == 1.0 for r in rows) / len(rows)
+        print(f"{'':9s} first-step success rate = {rate('reward_first_step'):.3f}   "
+              f"strict success rate = {rate('reward_strict'):.3f}   "
+              f"rollouts with run_error = {sum(r['run_error'] is not None for r in rows)}")

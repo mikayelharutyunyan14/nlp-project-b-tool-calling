@@ -33,11 +33,12 @@ from smolagents.utils import AgentGenerationError  # type: ignore[import-untyped
 
 import check_consistency  # noqa: E402
 import run_code_xlam  # noqa: E402
-from xlam_harness import coerce_value_lists, score  # noqa: E402
+import strict_score  # noqa: E402
+from xlam_harness import coerce_value_lists, dedupe_calls, score, strict_reward  # noqa: E402
 
 SYSTEM = "You are an expert in composing functions."  # the tasks' own system message
 
-TASKS = [
+TASKS: List[Dict[str, Any]] = [
     {
         "responses_create_params": {
             "input": [{"role": "system", "content": SYSTEM},
@@ -142,8 +143,8 @@ class TestRunCodeXlam(unittest.TestCase):
             self.assertEqual(set(rolls[0]), {"_ng_task_index", "_ng_rollout_index", "reward", "predicted_calls",
                                              "num_expected", "num_predicted", "num_correct",
                                              "input_tokens", "output_tokens",  # notebook keys, then extras:
-                                             "reward_all_steps", "num_correct_all_steps",
-                                             "predicted_calls_all_steps", "run_error"})
+                                             "reward_first_step", "num_correct_first_step",
+                                             "predicted_calls_first_step", "reward_strict", "run_error"})
             self.assertTrue(all(r["run_error"] is None for r in rolls))
             self.assertEqual(set(metas[0]), {"_ng_task_index", "_ng_rollout_index", "model", "env",
                                              "intervention", "date", "num_retries", "extra_model_calls",
@@ -153,10 +154,11 @@ class TestRunCodeXlam(unittest.TestCase):
                                  (0, [], "xlam", setting))
                 self.assertEqual(m["extra_model_calls"], 1)  # tool call step + final_answer step
             self.assertIn(f"{setting:9s} success rate", out)
-            for r in rolls:  # one tool step only: both scores agree
-                self.assertEqual(r["reward_all_steps"], r["reward"])
-                self.assertEqual(r["predicted_calls_all_steps"], r["predicted_calls"])
-        self.assertEqual(out.count("all-steps success rate"), 3)
+            for r in rolls:  # one tool step, one call: all scores agree
+                self.assertEqual(r["reward_first_step"], r["reward"])
+                self.assertEqual(r["reward_strict"], r["reward"])
+                self.assertEqual(r["predicted_calls_first_step"], r["predicted_calls"])
+        self.assertEqual(out.count("first-step success rate"), 3)
         self.assertEqual(out.count("rollouts with run_error = 0"), 3)
 
     def test_scores(self):
@@ -215,43 +217,154 @@ class SecondTryModel(FakeXlamModel):
         return ChatMessage(role=MessageRole.ASSISTANT, content=f"<code>\nprint(average(numbers={numbers!r}))\n</code>")
 
 
-class TestFirstStepScoring(unittest.TestCase):
-    def test_first_step_vs_all_steps(self):
+class ScriptedStepsModel(FakeXlamModel):
+    """Step n makes the n-th call of `calls` (get_weather arguments); after them: final_answer,
+    or nothing more if finish=False (the agent then reaches max steps)."""
+
+    def __init__(self, calls: List[Dict[str, Any]], finish: bool = True) -> None:
+        super().__init__()
+        self.calls = calls
+        self.finish = finish
+
+    def generate(self, messages: Any, stop_sequences: Optional[List[str]] = None,
+                 response_format: Any = None, tools_to_call_from: Any = None, **kwargs: Any) -> ChatMessage:
+        step = 1 + sum(m.role == MessageRole.ASSISTANT for m in messages)
+        json_mode = tools_to_call_from is not None
+        if step <= len(self.calls):
+            args = self.calls[step - 1]
+            if json_mode:
+                return self._tool_call("get_weather", args)
+            code_args = ", ".join(f"{k}={v!r}" for k, v in args.items())
+            return ChatMessage(role=MessageRole.ASSISTANT, content=f"<code>\nprint(get_weather({code_args}))\n</code>")
+        if not self.finish:  # no final_answer call; also the answer smolagents asks for after max steps
+            return ChatMessage(role=MessageRole.ASSISTANT, content="done")
+        if json_mode:
+            return self._tool_call("final_answer", {"answer": "done"})
+        return ChatMessage(role=MessageRole.ASSISTANT, content="<code>\nfinal_answer('done')\n</code>")
+
+
+PARIS = {"city": "Paris", "unit": "celsius"}
+OSLO = {"city": "Oslo", "unit": "celsius"}
+TWO_CALL_TASK = {
+    "responses_create_params": {
+        "input": [{"role": "system", "content": SYSTEM},
+                  {"role": "user", "content": "Weather in Paris and in Oslo, in celsius?"}],
+        "tools": TASKS[0]["responses_create_params"]["tools"],
+    },
+    "expected_answers": [{"name": "get_weather", "arguments": PARIS},
+                         {"name": "get_weather", "arguments": OSLO}],
+}
+
+
+class TestScoring(unittest.TestCase):
+    """Main = all steps de-duplicated; first-step and strict as extra keys."""
+
+    def run_model(self, model: Model, tasks: List[dict], settings: List[str]) -> Dict[str, List[dict]]:
         with tempfile.TemporaryDirectory() as root:
             with open(f"{root}/xlam_30.jsonl", "w") as f:
-                for t in TASKS:
+                for t in tasks:
                     f.write(json.dumps(t) + "\n")
-            model = SecondTryModel()
             out = io.StringIO()
             with redirect_stdout(out):
-                run_code_xlam.main(["--root", root, "--workers", "1", "--runs", "1"],
+                run_code_xlam.main(["--root", root, "--workers", "1", "--runs", "1", "--settings", *settings],
                                    model_factory=lambda: model)
-            print("\n" + out.getvalue())
-            for setting in ("code", "json_smol"):
-                rows = {r["_ng_task_index"]: r for r in read_jsonl(
-                    f"{root}/results/qwen3-4b/xlam_{setting}/rollouts.jsonl")}
-                metas = {m["_ng_task_index"]: m for m in read_jsonl(
-                    f"{root}/results/qwen3-4b/xlam_{setting}/rollouts_meta.jsonl")}
-                r = rows[1]
-                self.assertEqual((r["reward"], r["num_correct"]), (0.0, 0))          # first answer wrong
-                self.assertEqual((r["reward_all_steps"], r["num_correct_all_steps"]), (1.0, 1))
-                self.assertEqual(r["predicted_calls"], [{"name": "average", "arguments": {"numbers": "1,2,3"}}])
-                self.assertEqual(r["predicted_calls_all_steps"], [
+            self.summary = out.getvalue()
+            print("\n" + self.summary)
+            result = {}
+            for setting in settings:
+                d = f"{root}/results/qwen3-4b/xlam_{setting}"
+                rolls, metas = read_jsonl(f"{d}/rollouts.jsonl"), read_jsonl(f"{d}/rollouts_meta.jsonl")
+                result[setting] = [{**r, "meta": m} for r, m in zip(
+                    sorted(rolls, key=lambda r: r["_ng_task_index"]), sorted(metas, key=lambda m: m["_ng_task_index"]))]
+            return result
+
+    def test_calls_split_over_steps_then_repeated(self):
+        # step 1: Paris, step 2: Oslo, step 3: Paris again, never final_answer
+        res = self.run_model(ScriptedStepsModel([PARIS, OSLO, PARIS], finish=False), [TWO_CALL_TASK],
+                             ["code", "json_smol"])
+        for setting, (r,) in res.items():
+            with self.subTest(setting):
+                self.assertEqual((r["reward"], r["reward_first_step"], r["reward_strict"]), (1.0, 0.0, 1.0))
+                self.assertEqual(r["predicted_calls"], [{"name": "get_weather", "arguments": PARIS},
+                                                        {"name": "get_weather", "arguments": OSLO}])  # repeat dropped
+                self.assertEqual(r["num_predicted"], 2)
+                self.assertEqual((r["num_correct"], r["num_correct_first_step"]), (2, 1))
+                self.assertEqual(r["predicted_calls_first_step"], [{"name": "get_weather", "arguments": PARIS}])
+                self.assertEqual(r["run_error"], "AgentMaxStepsError: Reached max steps.")
+                self.assertTrue(r["meta"]["final_valid"])
+        self.assertIn("first-step success rate = 0.000   strict success rate = 1.000   "
+                      "rollouts with run_error = 1", self.summary)
+
+    def test_wrong_extra_call(self):
+        # step 1: right call, step 2: an extra wrong call, then final_answer
+        res = self.run_model(ScriptedStepsModel([PARIS, {"city": "Paris", "unit": "fahrenheit"}]), [TASKS[0]],
+                             ["code", "json_smol"])
+        for setting, (r,) in res.items():
+            with self.subTest(setting):
+                self.assertEqual((r["reward"], r["reward_strict"], r["reward_first_step"]), (1.0, 0.0, 1.0))
+                self.assertEqual(r["num_predicted"], 2)
+                self.assertIsNone(r["run_error"])
+
+    def test_wrong_then_right_and_coercion(self):
+        res = self.run_model(SecondTryModel(), TASKS, list(run_code_xlam.SETTINGS))
+        for setting in ("code", "json_smol"):
+            with self.subTest(setting):
+                r = res[setting][1]  # numbers task: "1,2,3" first, then [1, 2, 3]
+                self.assertEqual((r["reward"], r["reward_first_step"], r["reward_strict"]), (1.0, 0.0, 0.0))
+                self.assertEqual(r["predicted_calls"], [
                     {"name": "average", "arguments": {"numbers": "1,2,3"}},
                     {"name": "average", "arguments": {"numbers": [1, 2, 3]}},
                 ])
-                self.assertEqual(r["num_predicted"], 1)
-                self.assertFalse(metas[1]["final_valid"])  # validated on the first answer
-                self.assertEqual(metas[1]["extra_model_calls"], 2)  # 3 steps
+                self.assertFalse(r["meta"]["final_valid"])  # the text call is a wrong_type
+                self.assertEqual(r["meta"]["extra_model_calls"], 2)  # 3 steps
+        # coerce_lists: both calls become [1, 2, 3] -> one call after de-duplication -> strict
+        r = res["code_coerce_lists"][1]
+        self.assertEqual(r["predicted_calls"], [{"name": "average", "arguments": {"numbers": [1, 2, 3]}}])
+        self.assertEqual((r["reward"], r["reward_first_step"], r["reward_strict"]), (1.0, 1.0, 1.0))
+
+
+class TestStrictScore(unittest.TestCase):
+    def test_dedupe_and_strict_reward(self):
+        a, b = {"name": "f", "arguments": {"x": 1}}, {"name": "f", "arguments": {"x": 2}}
+        self.assertEqual(dedupe_calls([a, b, dict(a), b]), [a, b])
+        self.assertEqual(strict_reward([a, a], [a]), 1.0)          # repeats are ignored
+        self.assertEqual(strict_reward([a, b], [a]), 0.0)          # extra wrong call
+        self.assertEqual(strict_reward([a], [a, b]), 0.0)          # missing call
+        self.assertEqual(strict_reward([b, a], [a, b]), 1.0)       # order does not matter
+        self.assertEqual(strict_reward([{"name": "f", "arguments": None}], [a]), 0.0)  # bad JSON
+
+    def test_script_on_agent_and_notebook_settings(self):
+        with tempfile.TemporaryDirectory() as root:
+            write_tasks(root)
+            model = FakeXlamModel()
+            with redirect_stdout(io.StringIO()):
+                run_code_xlam.main(["--root", root, "--workers", "1", "--settings", "code"],
+                                   model_factory=lambda: model)
+            # a notebook-style setting (only the notebook's keys): task 0 has an extra wrong call
+            own = f"{root}/results/qwen3-4b/xlam_own"
+            os.makedirs(own)
+            extra = {"name": "get_weather", "arguments": {"city": "Paris", "unit": "fahrenheit"}}
+            with open(f"{own}/rollouts.jsonl", "w") as f:
+                for i, t in enumerate(TASKS):
+                    for k in range(3):
+                        calls = t["expected_answers"] + ([extra] if i == 0 else [])
+                        f.write(json.dumps({"_ng_task_index": i, "_ng_rollout_index": k, "reward": 1.0,
+                                            "predicted_calls": calls, "num_expected": 1,
+                                            "num_predicted": len(calls), "num_correct": 1,
+                                            "input_tokens": 0, "output_tokens": 0}) + "\n")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                strict_score.main(["--root", root])
             text = out.getvalue()
-            self.assertIn("code      success rate = 0.500", text)
-            self.assertIn("all-steps success rate = 1.000", text)
-            # coerce_lists fixes the text "1,2,3" already in the first answer
-            coerced = {r["_ng_task_index"]: r for r in read_jsonl(
-                f"{root}/results/qwen3-4b/xlam_code_coerce_lists/rollouts.jsonl")}[1]
-            self.assertEqual(coerced["predicted_calls"], [{"name": "average", "arguments": {"numbers": [1, 2, 3]}}])
-            self.assertEqual(coerced["reward"], 1.0)
-            self.assertIn("code_coerce_lists success rate = 1.000", text)
+            print("\n" + text)
+            self.assertIn("own                success = 1.000  strict = 0.500   pass^3 = 1.000  strict pass^3 = 0.500",
+                          text)
+            # agent setting: post-hoc strict equals the saved reward_strict
+            path = f"{root}/results/qwen3-4b/xlam_code/rollouts.jsonl"
+            saved = read_jsonl(path)
+            s = strict_score.strict_scores(path, TASKS)
+            self.assertAlmostEqual(s["strict_success"], sum(r["reward_strict"] for r in saved) / len(saved))
+            self.assertIn("code               success = 0.667  strict = 0.667", text)
 
 
 def write_tasks(root: str) -> None:

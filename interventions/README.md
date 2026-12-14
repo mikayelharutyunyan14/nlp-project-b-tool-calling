@@ -58,10 +58,13 @@ On Colab: start vLLM and mount Drive as in the notebook (steps 1-3), clone this 
 ```
 
 Results go to `project-b/results/<model-folder>/xlam_<setting>/` (same files and keys as the notebook).
-**Main score = first agent step only** (`reward`, `num_correct`, `predicted_calls`), fair against the
-notebook's single-attempt baseline. The agent may take up to 3 steps (every tool answers "Not Found");
-scoring all its calls is saved as extra keys `reward_all_steps`, `num_correct_all_steps`,
-`predicted_calls_all_steps`, and `summarize()` prints it as an extra "all-steps success rate" line.
+**Main score = all agent steps, de-duplicated** (`reward`, `num_correct`, `predicted_calls`):
+smolagents' ToolCallingAgent makes about one call per step, so a 2-call task needs 2 steps (it may then
+repeat calls until max steps; repeats count once). Extra keys: `reward_first_step` (only the first
+answer, like the notebook's single attempt), `reward_strict` (exact multiset match: nothing missing,
+no extra wrong call), `run_error`. `summarize()` prints all of them.
+`!python interventions/strict_score.py` computes lenient and strict success and pass^k for *every*
+setting, including the notebook's own ones (from `predicted_calls` and `xlam_30.jsonl`).
 Other difference: the task's system message is added to smolagents' own system prompt.
 Errors: the script first checks that `<api-base>/models` serves `--model` (else it stops, writing
 nothing). A model/server error during a run stops it without writing that rollout (rerun to resume);
