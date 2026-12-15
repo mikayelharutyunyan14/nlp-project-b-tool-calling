@@ -1,4 +1,4 @@
-# Analysis (Person C)
+# Analysis
 
 This folder turns the logged runs into the numbers, charts and failure labels used in the report.
 The full logs and the long failure lists are in the shared Google Drive (`project-b/results` and `project-b/analysis`). Only code and small final results are in Git.
@@ -8,6 +8,7 @@ The full logs and the long failure lists are in the shared Google Drive (`projec
 | File or folder | What it is |
 | --- | --- |
 | `failure_taxonomy_xlam.py` | Labels every failed xLAM run, counts the labels, and draws the success-rate and failure-type charts. Works for any of the three models. |
+| `summarize_xlam.py` | Builds the all-models summary table (success rate, intervals, change vs no fix, first-step and strict scores, pass^3) and the all-models chart. |
 | `failure_taxonomy_tau2.py` | Same idea for tau2 (multi-turn airline and retail tasks, Qwen3-4B). |
 | `results/` | Final charts, summary tables and the filled hand-check sheets. |
 | `LOG_FORMAT.md` | What each field in the run logs means. |
@@ -33,6 +34,14 @@ python failure_taxonomy_xlam.py --tasks xlam_30.jsonl --out out_phi --title "Phi
 
 The setting folders are: `own` (no fix), `fewshot`, `retry`, `coerce`, `coerce_lists`, `textparse`, `code`, `json_smol`, `code_coerce_lists`.
 Use `--tag` so each model gets its own file names. An optional `--reference "Label=path"` draws a grey comparison run (we used it for the Qwen Gym baseline).
+
+All models together (summary table and chart):
+
+```
+python summarize_xlam.py --results results --out out_all
+```
+
+It expects `results/<model>/xlam_<setting>/rollouts.jsonl` for `qwen3-4b`, `phi4-mini` and `granite-4-micro`.
 
 tau2:
 
@@ -66,4 +75,3 @@ python failure_taxonomy_tau2.py --out out_tau2 --title "Qwen3-4B" \
 
 - tau2 was only run for Qwen3-4B.
 - The xLAM hand-check never covered the labels `no_tool_call`, `wrong_tool`, `missing_call` and `missing_argument`.
-- The all-models summary table and chart (`results_summary_xlam_all_models.csv`, `fig_success_all_models_xlam.png`) were made with a one-off helper that is not in this repo. Their success rates match the per-model charts, and `failure_taxonomy_xlam.py` reproduces the per-model numbers.
