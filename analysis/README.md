@@ -47,8 +47,10 @@ tau2:
 
 ```
 python failure_taxonomy_tau2.py --out out_tau2 --title "Qwen3-4B" \
-  --run "No fix=results/qwen3-4b/tau2_baseline/rollouts.jsonl"
+  --run "No fix=results/qwen3-4b/tau2_baseline/rollouts.jsonl" \
+  --run "Validation + retry (built-in)=results/qwen3-4b/tau2_retry/rollouts.jsonl"
 ```
+The tau2 retry run uses tau2's own built-in retry for malformed tool calls (up to 2 retries). It is not the same as the Pydantic retry used on xLAM.
 
 ## What comes out
 
