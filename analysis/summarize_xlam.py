@@ -84,7 +84,8 @@ def make_chart(rows, path):
             ax.plot([r["ci_low"], r["ci_high"]], [i, i], color=BLUE, lw=2.4, solid_capstyle="round", zorder=2)
             ax.plot(r["success_rate"], i, "o", color=BLUE, ms=8, mec="white", mew=1.5, zorder=3)
             ax.text(1.04, i, f"{r['success_rate']:.2f}", va="center", fontsize=10, color=INK)
-        ax.axvline(mine["No fix"]["success_rate"], color="#999999", ls="--", lw=1.3, zorder=1)
+        if "No fix" in mine:
+            ax.axvline(mine["No fix"]["success_rate"], color="#999999", ls="--", lw=1.3, zorder=1)
         ax.set_xlim(0, 1)
         ax.set_ylim(len(SETTINGS) - 0.4, -0.6)
         ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
@@ -124,12 +125,15 @@ def main():
             if sfolder == "own":
                 base = d
             lo, hi = ci(d)
-            dl, dh = diff_ci(d, base) if base is not None else (0.0, 0.0)
             tasks = list(d)
+            if base is None:  # this model has no "No fix" run, so there is nothing to compare with
+                diff, dl, dh = "", "", ""
+            else:
+                diff = round(mean(d, tasks) - mean(base, tasks), 3)
+                dl, dh = (round(v, 3) for v in diff_ci(d, base))
             rows.append({"model": name, "setting": label, "success_rate": round(mean(d, tasks), 3),
                          "ci_low": round(lo, 3), "ci_high": round(hi, 3),
-                         "diff_vs_no_fix": round(mean(d, tasks) - mean(base, tasks), 3),
-                         "diff_ci_low": round(dl, 3), "diff_ci_high": round(dh, 3),
+                         "diff_vs_no_fix": diff, "diff_ci_low": dl, "diff_ci_high": dh,
                          "first_step_success": round(mean(load(p, "reward_first_step")[0], tasks), 3),
                          "strict_success": round(mean(load(p, "reward_strict")[0], tasks), 3),
                          "pass_3": round(sum(all(v) for v in d.values()) / len(d), 3),

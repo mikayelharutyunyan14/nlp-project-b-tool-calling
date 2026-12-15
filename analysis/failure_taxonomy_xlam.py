@@ -220,7 +220,8 @@ def main():
         if not ref:
             failcounts.append({"label": label, "groups": dict(groups)})
 
-    cols = list(all_fail[0].keys())
+    cols = ["setting", "task", "run", "request", "expected", "predicted", "auto_labels", "auto_primary",
+            "human_label", "notes"]  # fixed list, so a run with no failures still writes a valid (empty) file
     with open(os.path.join(a.out, f"failures_xlam{tag}.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols); w.writeheader(); w.writerows(all_fail)
     rng = random.Random(0)

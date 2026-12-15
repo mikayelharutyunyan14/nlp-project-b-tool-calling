@@ -8,7 +8,7 @@ so no separate task file is needed.
 Run (Colab or laptop), for example:
   python failure_taxonomy_tau2.py --out analysis_out_tau2 --title "Qwen3-4B" \
       --run "No fix=results/qwen3-4b/tau2_baseline/rollouts.jsonl" \
-      --run "Second run=results/qwen3-4b/tau2_retry/rollouts.jsonl"
+      --run "Validation + retry (built-in)=results/qwen3-4b/tau2_retry/rollouts.jsonl"
 
 Writes: failures_tau2.csv (every failed run, with a readable summary), handcheck_tau2.csv (all failures,
 or a random sample if there are more than --handcheck), taxonomy_counts_tau2.csv, fig_success_rate_tau2.png,
