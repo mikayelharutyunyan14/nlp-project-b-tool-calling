@@ -1,0 +1,3 @@
+setting,wrong_tool,stopped_early,hallucinated_arguments,wrong_arguments,looping,duplicate_write,missing_information,tool_error,unexplained,total_failed_runs
+No fix,5,8,1,10,0,1,0,0,0,25
+Validation + retry (built-in),6,9,0,9,0,0,0,0,3,27
