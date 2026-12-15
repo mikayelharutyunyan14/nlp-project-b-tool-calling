@@ -1,6 +1,6 @@
 # interventions/
 
-Three interventions for tool-calling reliability. Standalone: no dependency on the runner or log format.
+Interventions for tool-calling reliability. Standalone: no dependency on the runner or log format.
 Tool definitions can be OpenAI/JSON-schema or flat xLAM format (auto-detected).
 
 | File | Intervention |
@@ -8,6 +8,7 @@ Tool definitions can be OpenAI/JSON-schema or flat xLAM format (auto-detected).
 | `retry.py` | **Validation + retry**: checks each tool call with a Pydantic model built from the tool schema (`bad_json`, `unknown_tool`, `missing_argument`, `extra_argument`, `wrong_type`, `invalid_enum`), sends a short error back, max 2 retries. |
 | `few_shot.py` | **Few-shot**: 3 short examples with made-up tools (not from xLAM/tau2), as JSON calls or Python calls. |
 | `agent_mode.py` | **Code vs JSON**: smolagents `CodeAgent` or `ToolCallingAgent`, built from tool definitions; combines all three interventions. |
+| `text_parse.py` | **Text-parse fallback**: when the API returns no tool call, reads JSON calls the model wrote in its text (plain list, ```json block, misspelled tags like `functs[...]`). Setting `textparse` = `own` + this fallback. |
 
 ## Turning them on
 
@@ -69,6 +70,21 @@ Other difference: the task's system message is added to smolagents' own system p
 Errors: the script first checks that `<api-base>/models` serves `--model` (else it stops, writing
 nothing). A model/server error during a run stops it without writing that rollout (rerun to resume);
 agent-side failures (e.g. max steps) are written with `run_error`, counted by `summarize()`.
+
+## Text-parse fallback (setting `textparse`)
+
+Same as the notebook's `own` setting, plus `text_parse.with_text_parse`: when vLLM's parser finds no
+tool call, the calls written as JSON in the message text are used (nothing is retried or changed).
+In the notebook, after its code cell (steps 1-4):
+
+```python
+import sys; sys.path.insert(0, "/content/repo/interventions")
+from text_parse import with_text_parse
+_orig_ask = ask
+ask = with_text_parse(_orig_ask)
+run_setting("textparse"); summarize("textparse")
+ask = _orig_ask
+```
 
 ## Known limitations
 
