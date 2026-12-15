@@ -1,1 +1,1 @@
-Failure taxonomy scripts and results.
+Final charts and summary tables for the analysis. The full logs, failure lists and the blank hand-check sheets are in the shared Google Drive (project-b/analysis). xLAM files cover three models (Qwen3-4B, Phi-4-mini, Granite 4.0 Micro). tau2 files cover Qwen3-4B only.
