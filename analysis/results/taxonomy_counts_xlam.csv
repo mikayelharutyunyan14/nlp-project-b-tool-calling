@@ -1,0 +1,7 @@
+setting,no_tool_call,wrong_tool,missing_call,extra_call,over_coercion,wrong_value,missing_argument,extra_argument,type_mismatch,unexplained,total_failed_runs
+Gym baseline (cross-check),0,0,0,1,0,3,0,0,17,0,21
+No fix,0,0,0,0,0,3,0,3,18,0,24
+Few-shot,0,0,0,0,0,3,0,6,18,0,27
+Validation + retry,0,0,0,0,0,3,0,3,18,0,24
+Coercion,0,0,0,0,18,3,0,0,0,0,21
+"Coercion, lists only (exploratory)",0,0,0,0,3,3,0,0,6,0,12
