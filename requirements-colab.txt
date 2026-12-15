@@ -1,0 +1,9 @@
+# Package versions used for the xLAM intervention runs (Colab, free T4 GPU, December 2026).
+# Install: pip install -r requirements-colab.txt
+vllm==0.35.0
+torch==2.14.0
+transformers==5.24.1
+smolagents==1.26.0
+openai==2.54.0
+pydantic==2.14.4
+litellm==1.113.5
