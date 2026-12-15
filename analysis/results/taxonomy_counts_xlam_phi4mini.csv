@@ -1,0 +1,10 @@
+setting,no_tool_call,wrong_tool,missing_call,extra_call,over_coercion,wrong_value,missing_argument,extra_argument,type_mismatch,unexplained,total_failed_runs
+No fix,41,0,3,1,0,6,0,0,4,0,55
+Text parse (fallback),13,0,4,0,0,13,2,1,7,0,40
+Few-shot,46,0,2,0,0,10,0,0,4,0,62
+Validation + retry,38,0,4,0,0,8,0,0,7,0,57
+Coercion,41,0,3,0,10,9,1,0,0,0,64
+"Coercion, lists only (exploratory)",46,0,2,0,1,7,0,0,3,0,59
+Code agent (smolagents),3,5,4,3,0,10,1,3,3,0,32
+JSON agent (smolagents),0,2,0,1,0,11,0,1,16,0,31
+Code + list coercion (exploratory),2,1,6,4,0,14,0,2,0,0,29
