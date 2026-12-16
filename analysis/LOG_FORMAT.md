@@ -6,7 +6,7 @@ Folder layout in Drive: `results/<model>/<environment>_<setting>/rollouts.jsonl`
 Most xLAM folders also hold a `rollouts_meta.jsonl` with one line per run.
 
 Models: `qwen3-4b`, `phi4-mini`, `granite-4-micro`.
-Environments: `xlam` (30 tool-calling tasks, 3 runs each) and `tau2` (12 multi-turn tasks, 3 runs each, Qwen only).
+Environments: `xlam` (30 tool-calling tasks, 3 runs each) and `tau2` (12 multi-turn tasks, 3 runs each, all three models; Qwen3-4B also has one intervention run).
 
 ## Fields every run has
 
@@ -67,7 +67,7 @@ The task file `xlam_30.jsonl` has, for each task, an `id`, the prompt and tools 
 | File | Columns |
 | --- | --- |
 | `failures_xlam_<tag>.csv` | `setting, task, run, request, expected, predicted, auto_labels, auto_primary, human_label, notes` |
-| `failures_tau2.csv` | `setting, domain, task, run, gold_actions, agent_calls, user_last_signal, agent_steps, last_user_message, last_agent_message, auto_labels, auto_primary, human_label, notes` |
+| `failures_tau2.csv` (also `failures_tau2_phi4mini.csv`, `failures_tau2_granite4micro.csv`) | `setting, domain, task, run, gold_actions, agent_calls, user_last_signal, agent_steps, last_user_message, last_agent_message, auto_labels, auto_primary, human_label, notes` |
 | `taxonomy_counts_*.csv` | One row per setting, one column per label, plus the number of failed runs. |
 | `results_summary_xlam_all_models.csv` | `model, setting, success_rate, ci_low, ci_high, diff_vs_no_fix, diff_ci_low, diff_ci_high, first_step_success, strict_success, pass_3, runs_hit_max_steps` |
 
