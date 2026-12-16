@@ -1,0 +1,5 @@
+setting,wrong_tool,stopped_early,hallucinated_arguments,wrong_arguments,looping,duplicate_write,missing_information,tool_error,unexplained,total_failed_runs
+Qwen3-4B,5,8,1,10,0,1,0,0,0,25
+Qwen3-4B + built-in retry,6,9,0,9,0,0,0,0,3,27
+Phi-4-mini,0,29,0,0,0,0,0,0,1,30
+Granite 4.0 Micro,13,2,0,10,0,0,0,0,0,25

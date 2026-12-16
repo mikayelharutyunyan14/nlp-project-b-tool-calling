@@ -9,7 +9,7 @@ The full logs and the long failure lists are in the shared Google Drive (`projec
 | --- | --- |
 | `failure_taxonomy_xlam.py` | Labels every failed xLAM run, counts the labels, and draws the success-rate and failure-type charts. Works for any of the three models. |
 | `summarize_xlam.py` | Builds the all-models summary table (success rate, intervals, change vs no fix, first-step and strict scores, pass^3) and the all-models chart. |
-| `failure_taxonomy_tau2.py` | Same idea for tau2 (multi-turn airline and retail tasks, Qwen3-4B). |
+| `failure_taxonomy_tau2.py` | Same idea for tau2 (multi-turn airline and retail tasks, all three models). |
 | `results/` | Final charts, summary tables and the filled hand-check sheets. |
 | `LOG_FORMAT.md` | What each field in the run logs means. |
 
@@ -50,6 +50,9 @@ python failure_taxonomy_tau2.py --out out_tau2 --title "Qwen3-4B" \
   --run "No fix=results/qwen3-4b/tau2_baseline/rollouts.jsonl" \
   --run "Validation + retry (built-in)=results/qwen3-4b/tau2_retry/rollouts.jsonl"
 ```
+The script writes fixed file names, so use a different `--out` folder for each model (we ran Phi-4-mini and Granite 4.0 Micro the same way, with `--run "No fix=results/phi4-mini/tau2_baseline/rollouts.jsonl"` and `--title "Phi-4-mini"`, and likewise for Granite). We renamed their files with `_phi4mini` and `_granite4micro`.
+
+The all-models tau2 chart and counts (`*_tau2_all_models.*`) come from one run with four `--run` entries: Qwen3-4B, Qwen3-4B + built-in retry, Phi-4-mini and Granite 4.0 Micro.
 The tau2 retry run uses tau2's own built-in retry for malformed tool calls (up to 2 retries). It is not the same as the Pydantic retry used on xLAM.
 
 ## What comes out
@@ -75,5 +78,5 @@ The tau2 retry run uses tau2's own built-in retry for malformed tool calls (up t
 
 ## Known limits
 
-- tau2 was only run for Qwen3-4B.
+- tau2 uses only 12 tasks (3 runs each), and only the Qwen3-4B no-fix failures were checked by hand. The Phi-4-mini and Granite 4.0 Micro tau2 labels are automatic and unchecked. Only Qwen3-4B has an intervention run (the built-in retry) on tau2.
 - The xLAM hand-check never covered the labels `no_tool_call`, `wrong_tool`, `missing_call` and `missing_argument`.
