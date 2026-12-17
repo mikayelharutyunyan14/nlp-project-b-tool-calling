@@ -9,6 +9,7 @@ Tool definitions can be OpenAI/JSON-schema or flat xLAM format (auto-detected).
 | `few_shot.py` | **Few-shot**: 3 short examples with made-up tools (not from xLAM/tau2), as JSON calls or Python calls. |
 | `agent_mode.py` | **Code vs JSON**: smolagents `CodeAgent` or `ToolCallingAgent`, built from tool definitions; combines all three interventions. |
 | `text_parse.py` | **Text-parse fallback**: when the API returns no tool call, reads JSON calls the model wrote in its text (plain list, ```json block, misspelled tags like `functs[...]`). Setting `textparse` = `own` + this fallback. |
+| `make_distractors.py` | **Distractor tools** (stretch goal): adds k extra tools to each xLAM task, sampled with a fixed seed from the other tasks' tools (no duplicate names, list shuffled, expected answers unchanged). |
 
 ## Turning them on
 
@@ -85,6 +86,20 @@ ask = with_text_parse(_orig_ask)
 run_setting("textparse"); summarize("textparse")
 ask = _orig_ask
 ```
+
+## Distractor tools (setting `distractors`)
+
+Tests whether a longer tool list makes tool selection harder. Build the task file once:
+
+```bash
+!python interventions/make_distractors.py /content/drive/MyDrive/project-b/xlam_30.jsonl \
+    /content/drive/MyDrive/project-b/xlam_30_distractors.jsonl --k 10 --seed 0
+```
+
+Each task then offers 11-17 tools instead of 1-7. In the notebook (steps 1-4), load this file instead of
+`xlam_30.jsonl` and run `run_setting("distractors"); summarize("distractors")`. Results go to
+`project-b/results/<model-folder>/xlam_distractors/`. A call to a tool that is not in the task's
+original tool list counts as a distractor call. Tests: `test_make_distractors.py`.
 
 ## Known limitations
 
