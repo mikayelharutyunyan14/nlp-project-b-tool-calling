@@ -1,0 +1,4 @@
+model,baseline_success,baseline_pass3,with_10_distractors_success,with_10_distractors_pass3,distractor_calls,total_calls
+Qwen3-4B,0.733,0.733,0.733,0.733,0,148
+Phi-4-mini,0.389,0.200,0.322,0.267,0,60
+Granite 4.0 Micro,0.767,0.767,0.756,0.733,0,150

@@ -1,7 +1,7 @@
 # Analysis
 
 This folder turns the logged runs into the numbers, charts and failure labels used in the report.
-The full logs and the long failure lists are in the shared Google Drive (`project-b/results` and `project-b/analysis`). Only code and small final results are in Git.
+The raw logs of every run are in `rollouts/` (also in the shared Google Drive, `project-b/results`). The final tables, charts and failure lists are in `analysis/results/` (see its README).
 
 ## What is here
 
