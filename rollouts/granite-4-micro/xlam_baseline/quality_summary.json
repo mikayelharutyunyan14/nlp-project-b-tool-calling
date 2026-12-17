@@ -1,0 +1,332 @@
+{
+  "run": {
+    "ignored_checks": [],
+    "artifacts": {
+      "records": 90,
+      "captures": 0,
+      "coverage": {
+        "check_execution_error": {
+          "evaluated": 90,
+          "unobserved": 0,
+          "ignored": 0
+        },
+        "record_unreadable": {
+          "evaluated": 90,
+          "unobserved": 0,
+          "ignored": 0
+        },
+        "rollout_duplicate_identity": {
+          "evaluated": 90,
+          "unobserved": 0,
+          "ignored": 0
+        },
+        "rollout_missing_agent_turns": {
+          "evaluated": 0,
+          "unobserved": 90,
+          "ignored": 0
+        },
+        "rollout_ended_on_failed_model_call": {
+          "evaluated": 0,
+          "unobserved": 90,
+          "ignored": 0
+        },
+        "agent_turn_hollow": {
+          "evaluated": 0,
+          "unobserved": 90,
+          "ignored": 0
+        },
+        "model_call_zero_completion_tokens": {
+          "evaluated": 0,
+          "unobserved": 90,
+          "ignored": 0
+        },
+        "model_call_missing_token_counts": {
+          "evaluated": 0,
+          "unobserved": 90,
+          "ignored": 0
+        },
+        "trajectory_capture_mismatch": {
+          "evaluated": 0,
+          "unobserved": 90,
+          "ignored": 0
+        },
+        "model_call_failed": {
+          "evaluated": 0,
+          "unobserved": 90,
+          "ignored": 0
+        },
+        "rollout_token_count_mismatch": {
+          "evaluated": 0,
+          "unobserved": 90,
+          "ignored": 0
+        },
+        "model_call_runaway_generation": {
+          "evaluated": 0,
+          "unobserved": 90,
+          "ignored": 0
+        },
+        "task_consistently_unhealthy": {
+          "evaluated": 0,
+          "unobserved": 30,
+          "ignored": 0
+        },
+        "task_no_successful_model_calls": {
+          "evaluated": 0,
+          "unobserved": 30,
+          "ignored": 0
+        }
+      }
+    },
+    "verdicts": {
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 90
+    },
+    "issues": {
+      "check_execution_error": 0,
+      "record_unreadable": 0,
+      "rollout_duplicate_identity": 0,
+      "rollout_missing_agent_turns": 0,
+      "rollout_ended_on_failed_model_call": 0,
+      "agent_turn_hollow": 0,
+      "model_call_zero_completion_tokens": 0,
+      "model_call_missing_token_counts": 0,
+      "trajectory_capture_mismatch": 0,
+      "model_call_failed": 0,
+      "rollout_token_count_mismatch": 0,
+      "model_call_runaway_generation": 0,
+      "task_consistently_unhealthy": 0,
+      "task_no_successful_model_calls": 0
+    },
+    "stats": {
+      "model_call_errors": {
+        "total": 0,
+        "by_status": {},
+        "rollouts_affected": 0,
+        "ended_on_error": 0
+      },
+      "duplicated_calls": {
+        "replayed": 0,
+        "rollouts": 0
+      },
+      "tokens": {
+        "prompt": 5039053,
+        "completion": 28290,
+        "capture_prompt": 0,
+        "capture_completion": 0
+      }
+    }
+  },
+  "tasks": {
+    "0": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "1": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "10": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "11": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "12": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "13": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "14": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "15": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "16": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "17": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "18": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "19": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "2": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "20": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "21": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "22": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "23": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "24": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "25": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "26": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "27": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "28": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "29": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "3": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "4": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "5": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "6": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "7": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "8": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    },
+    "9": {
+      "repeats": 3,
+      "healthy": 0,
+      "unhealthy": 0,
+      "unobserved": 3,
+      "flags": []
+    }
+  }
+}

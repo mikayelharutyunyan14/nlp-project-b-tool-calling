@@ -98,7 +98,7 @@ Tests whether a longer tool list makes tool selection harder. Build the task fil
 
 Each task then offers 11-17 tools instead of 1-7. In the notebook (steps 1-4), load this file instead of
 `xlam_30.jsonl` and run `run_setting("distractors"); summarize("distractors")`. Results go to
-`project-b/results/<model-folder>/xlam_distractors/`. A call to a tool that is not in the task's
+`project-b/results/<model-folder>/xlam_distractors/` (copies are in `rollouts/<model-folder>/xlam_distractors/` in this repo; summary in `analysis/results/distractors_summary.csv`). A call to a tool that is not in the task's
 original tool list counts as a distractor call. Tests: `test_make_distractors.py`.
 
 ## Known limitations
